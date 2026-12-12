@@ -1,0 +1,41 @@
+name: Story Spoil API Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION: StorySpoil.slnx
+  CONFIGURATION: Release
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore NuGet packages
+        run: dotnet restore "$SOLUTION"
+
+      - name: Build the solution
+        run: dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
+
+      - name: Run all Story Spoil tests
+        env:
+          STORY_USERNAME: ${{ secrets.STORY_USERNAME }}
+          STORY_PASSWORD: ${{ secrets.STORY_PASSWORD }}
+        run: dotnet test "$SOLUTION" --configuration "$CONFIGURATION" --no-build --logger "console;verbosity=normal"
